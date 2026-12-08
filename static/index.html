@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Stiker Studio — Perbagus Stiker, Preview Laptop &amp; Cetak A3+</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">✨ Stiker Studio <span class="badge">Lokal &amp; Open Source</span></div>
+    <nav class="main-tabs">
+      <button data-tab="stickers" class="on">1. Koleksi &amp; Perbagus</button>
+      <button data-tab="laptop">2. Preview Laptop</button>
+      <button data-tab="sheet">3. Lembar Cetak A3+</button>
+    </nav>
+    <div class="topbar-right">
+      <button id="btn-models" class="ai-pill">🤖 Model AI</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: UPLOAD & ENHANCE -->
+  <section id="tab-stickers" class="pane on">
+    <div class="left-col">
+      <div id="dropzone" class="dropzone">
+        <strong>📥 Tarik &amp; lepas gambar stiker di sini</strong>
+        <small>atau klik untuk pilih file (PNG, JPG, WebP — bisa banyak sekaligus)</small>
+        <input id="file-input" type="file" accept="image/*" multiple hidden>
+      </div>
+
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Mode cepat saat upload:</div>
+        <div class="preset-row" id="up-presets">
+          <button data-p="ready" class="on" title="Gambar sudah transparan / siap tempel, tanpa AI">⚡ Siap Pakai</button>
+          <button data-p="fast" title="Hapus latar warna solid & pertajam tanpa AI">🎨 Cepat (OpenCV)</button>
+          <button data-p="ai" title="Hapus background AI + Upscale UltraSharp 4x">🤖 Perbagus AI</button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <label class="fld full">
+          <span>Hapus Background</span>
+          <select id="up-bg">
+            <option value="ready">Tidak perlu (gambar sudah siap / transparan)</option>
+            <option value="auto">Otomatis (BiRefNet AI / OpenCV jika belum transparan)</option>
+            <option value="bg-birefnet-lite">AI — BiRefNet Lite (paling rapi)</option>
+            <option value="bg-isnet">AI — ISNet General (cepat)</option>
+            <option value="color">Cepat (tanpa AI) — Latar warna polos/putih</option>
+            <option value="ink">Cepat (tanpa AI) — Gambar tinta di kertas putih</option>
+          </select>
+        </label>
+
+        <label class="fld full">
+          <span>Perbagus / Upscale Kualitas</span>
+          <select id="up-scale">
+            <option value="none">Tidak perlu (pertahankan resolusi asli)</option>
+            <option value="sharpen">Cepat (tanpa AI) — Perbesar 2× + Pertajam</option>
+            <option value="flat_logo">Cepat (tanpa AI) — Logo datar / vektor rapi</option>
+            <option value="up-clear-reality-x4">AI — ClearReality 4× (1.7 MB, sangat cepat)</option>
+            <option value="up-ultrasharp-x4">AI — UltraSharp 4× (terbaik untuk anime/stiker/teks)</option>
+            <option value="up-real-esrgan-x4">AI — Real-ESRGAN 4× (terbaik untuk foto/JPEG pecah)</option>
+            <option value="up-real-esrgan-x2">AI — Real-ESRGAN 2× (lebih ringan)</option>
+          </select>
+        </label>
+
+        <label class="fld">
+          <span>Ukuran default (cm)</span>
+          <input id="up-cm" type="number" value="6.5" min="1.5" max="25" step="0.5">
+        </label>
+        <label class="fld">
+          <span>Outline putih (mm)</span>
+          <input id="up-outline" type="number" value="2.2" min="0" max="8" step="0.2">
+        </label>
+      </div>
+
+      <div style="font-size:12px;color:var(--muted);line-height:1.5;background:#141720;padding:10px;border-radius:8px;border:1px solid var(--border)">
+        <b>Tips:</b> Gambar sudah PNG transparan &amp; tajam? Pakai <b>Siap Pakai</b> (langsung masuk dalam &lt;1 detik). Gambar buram / masih ada background? Pilih <b>Perbagus AI</b> — model ONNX otomatis diunduh sekali saja.
+      </div>
+    </div>
+
+    <div class="right-col">
+      <div class="section-head">
+        <h2>Koleksi Stiker (<span id="st-count">0</span>)</h2>
+        <div style="display:flex;gap:8px">
+          <button onclick="switchTab('laptop')" class="pri">💻 Lanjut ke Preview Laptop →</button>
+        </div>
+      </div>
+      <div id="sticker-grid" class="sticker-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: LAPTOP PREVIEW -->
+  <section id="tab-laptop" class="pane">
+    <div class="subbar">
+      <div class="seg" id="lp-view-seg">
+        <button data-v="sim" class="on">💻 Simulasi Laptop</button>
+        <button data-v="photo">📷 Foto Laptop Asli</button>
+      </div>
+      <span class="sep"></span>
+      <div class="seg" id="lp-mode-seg">
+        <button data-m="rapi" class="on">▦ Rapi (tidak tumpuk)</button>
+        <button data-m="tumpuk">🧩 Tumpuk (sticker-bomb)</button>
+      </div>
+      <button id="lp-auto">✨ Susun Otomatis</button>
+      <button id="lp-rand">🎲 Isi Acak</button>
+      <button id="lp-clear">Kosongkan</button>
+      <span class="sep"></span>
+      <button id="lp-undo" title="Ctrl+Z">↶</button>
+      <button id="lp-redo" title="Ctrl+Y">↷</button>
+      <button id="lp-save" class="pri" style="margin-left:auto">💾 Simpan &amp; Unduh Preview</button>
+    </div>
+
+    <div class="ctrlbar">
+      <button id="lp-rl" class="sm">⟲ Putar -15°</button>
+      <button id="lp-rr" class="sm">Putar +15° ⟳</button>
+      <button id="lp-sminus" class="sm">− Kecilkan</button>
+      <button id="lp-splus" class="sm">+ Besarkan</button>
+      <button id="lp-up" class="sm">⬆ Lapis Atas</button>
+      <button id="lp-down" class="sm">⬇ Lapis Bawah</button>
+      <button id="lp-del" class="sm danger">✕ Lepas</button>
+      <span id="lp-status">Klik stiker di kanan untuk menempel ke laptop</span>
+    </div>
+
+    <div class="laptop-body">
+      <!-- Left: Laptop Customizer -->
+      <div class="lp-config">
+        <!-- Sim Config -->
+        <div id="cfg-sim">
+          <h3>Sesuaikan Laptop</h3>
+          <label class="fld" style="margin-bottom:8px">
+            <span>Preset Model Laptop</span>
+            <select id="sim-preset"></select>
+          </label>
+          <div class="form-grid" style="margin-bottom:8px">
+            <label class="fld"><span>Lebar (cm)</span><input id="sim-w" type="number" step="0.1" min="18" max="50"></label>
+            <label class="fld"><span>Tinggi (cm)</span><input id="sim-h" type="number" step="0.1" min="12" max="38"></label>
+          </div>
+          <div class="form-grid" style="margin-bottom:8px">
+            <label class="fld"><span>Warna Bodi</span><input id="sim-color" type="color"></label>
+            <label class="fld">
+              <span>Tekstur</span>
+              <select id="sim-finish">
+                <option value="brushed">Brushed Metal</option>
+                <option value="matte">Matte / Doft</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-grid" style="margin-bottom:8px">
+            <label class="fld">
+              <span>Logo Tengah</span>
+              <select id="sim-logo-style">
+                <option value="circle">Lingkaran Tengah</option>
+                <option value="corner">Teks Pojok</option>
+                <option value="none">Polos (Tanpa Logo)</option>
+              </select>
+            </label>
+            <label class="fld"><span>Teks Logo</span><input id="sim-logo-text" type="text" placeholder="hp / ASUS / kosong"></label>
+          </div>
+          <button id="sim-apply" class="pri" style="width:100%;justify-content:center">Terapkan Ukuran &amp; Warna</button>
+        </div>
+
+        <!-- Photo Config -->
+        <div id="cfg-photo" style="display:none">
+          <h3>Foto Laptop Asli Kamu</h3>
+          <button id="photo-upload-btn" class="pri" style="width:100%;justify-content:center;margin-bottom:8px">📷 Upload Foto Laptop</button>
+          <input id="photo-input" type="file" accept="image/*" hidden>
+
+          <div class="form-grid" style="margin-bottom:8px">
+            <label class="fld"><span>Lebar Tutup Asli (cm)</span><input id="photo-wcm" type="number" value="32.4" step="0.1" min="15" max="50"></label>
+            <label class="fld"><span>Kecerahan Stiker</span><input id="photo-bright" type="number" value="0.88" step="0.02" min="0.5" max="1.2"></label>
+          </div>
+
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <button id="photo-rot-l" class="sm" style="flex:1;justify-content:center">⟲ Putar Foto 90°</button>
+            <button id="photo-rot-r" class="sm" style="flex:1;justify-content:center">Putar Foto 90° ⟳</button>
+          </div>
+
+          <div style="background:#141720;border:1px solid var(--border);border-radius:8px;padding:9px;margin-bottom:8px">
+            <div style="font-size:12px;font-weight:600;margin-bottom:6px">Kalibrasi Area Tutup &amp; Logo</div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <button id="calib-lid-btn" class="sm">📐 Tandai 4 Pojok Tutup Laptop</button>
+              <button id="calib-excl-btn" class="sm">🚫 Tandai Area Logo / Stiker Lama</button>
+              <button id="calib-clear-excl" class="sm">Hapus Semua Area Larangan</button>
+            </div>
+            <small id="calib-hint" style="display:block;color:var(--muted);margin-top:6px;font-size:11.5px">
+              Tandai 4 sudut tutup laptop di foto agar skala cm akurat &amp; Susun Otomatis rapi di dalam tutup.
+            </small>
+          </div>
+          <button id="photo-apply" class="ok" style="width:100%;justify-content:center">Simpan Kalibrasi Foto</button>
+        </div>
+      </div>
+
+      <!-- Center: Interactive Stage -->
+      <div id="stageBox">
+        <div id="stage">
+          <img class="bg" id="lp-bg" alt="">
+          <svg id="calibSvg"></svg>
+        </div>
+        <div id="lp-msg"></div>
+      </div>
+
+      <!-- Right: Sticker Palette -->
+      <div class="lp-palette">
+        <h3>Stiker Tersedia (klik untuk tempel)</h3>
+        <div id="lp-palette-grid" class="pal-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PRINT SHEET -->
+  <section id="tab-sheet" class="pane">
+    <div class="sheet-left">
+      <h3 style="margin:0;font-size:15px">Pengaturan Lembar Cetak (300 DPI)</h3>
+      <div class="form-grid">
+        <label class="fld full">
+          <span>Ukuran Kertas</span>
+          <select id="sh-preset">
+            <option value="A3+">A3+ (329 × 483 mm) — Standar Percetakan</option>
+            <option value="A3">A3 (297 × 420 mm)</option>
+            <option value="A4">A4 (210 × 297 mm)</option>
+            <option value="custom">Custom (mm)</option>
+          </select>
+        </label>
+        <label class="fld"><span>Lebar (mm)</span><input id="sh-w" type="number" value="329"></label>
+        <label class="fld"><span>Tinggi (mm)</span><input id="sh-h" type="number" value="483"></label>
+        <label class="fld"><span>Margin (mm)</span><input id="sh-margin" type="number" value="15"></label>
+        <label class="fld"><span>Jarak Stiker (mm)</span><input id="sh-gap" type="number" value="3"></label>
+        <label class="fld full"><span>Outline Putih Die-Cut (mm)</span><input id="sh-outline" type="number" value="2.2" step="0.2"></label>
+      </div>
+
+      <h3 style="margin:6px 0 0;font-size:14px">Pilih Stiker, Ukuran (cm) &amp; Jumlah</h3>
+      <div id="sheet-list" class="sheet-list"></div>
+
+      <button id="sh-build" class="pri" style="width:100%;justify-content:center;padding:10px">🖨️ Buat Lembar Cetak 300 DPI</button>
+    </div>
+
+    <div class="sheet-right">
+      <div id="sheet-result">
+        <div class="empty-state">
+          <h3>Siap Membuat Lembar Cetak</h3>
+          <p>Atur ukuran (cm) dan jumlah tiap stiker di panel kiri, lalu klik <b>Buat Lembar Cetak 300 DPI</b>.<br>Hasil otomatis berisi <b>PDF CutContour</b> (garis potong magenta untuk mesin cutting percetakan), PNG 300 DPI, JPG, dan SVG.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL: REPROCESS / COMPARE STICKER -->
+  <div id="modal-edit" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Perbagus / Edit Stiker</h3>
+        <button class="sm" onclick="closeModal('modal-edit')">✕</button>
+      </div>
+      <div class="compare-box">
+        <div><img id="ed-orig" alt=""><small id="ed-orig-sz">Asli</small></div>
+        <div><img id="ed-proc" alt=""><small id="ed-proc-sz">Hasil Saat Ini</small></div>
+      </div>
+      <div class="form-grid" style="margin-bottom:14px">
+        <label class="fld full"><span>Nama Stiker</span><input id="ed-label" type="text"></label>
+        <label class="fld">
+          <span>Hapus Background</span>
+          <select id="ed-bg">
+            <option value="ready">Tidak perlu (asli)</option>
+            <option value="auto">Otomatis</option>
+            <option value="bg-birefnet-lite">AI — BiRefNet Lite</option>
+            <option value="bg-isnet">AI — ISNet</option>
+            <option value="color">Cepat — Latar polos</option>
+            <option value="ink">Cepat — Tinta di putih</option>
+          </select>
+        </label>
+        <label class="fld">
+          <span>Perbagus / Upscale</span>
+          <select id="ed-scale">
+            <option value="none">Tidak perlu</option>
+            <option value="sharpen">Cepat — 2× Pertajam</option>
+            <option value="flat_logo">Cepat — Logo Datar</option>
+            <option value="up-clear-reality-x4">AI — ClearReality 4×</option>
+            <option value="up-ultrasharp-x4">AI — UltraSharp 4×</option>
+            <option value="up-real-esrgan-x4">AI — Real-ESRGAN 4×</option>
+            <option value="up-real-esrgan-x2">AI — Real-ESRGAN 2×</option>
+          </select>
+        </label>
+        <label class="fld"><span>Ukuran (cm)</span><input id="ed-cm" type="number" step="0.5" min="1.5" max="25"></label>
+        <label class="fld"><span>Outline Putih (mm)</span><input id="ed-outline" type="number" step="0.2" min="0" max="8"></label>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button onclick="closeModal('modal-edit')">Tutup</button>
+        <button id="ed-run" class="pri">✨ Proses &amp; Perbarui</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AI MODELS MANAGER -->
+  <div id="modal-models" class="modal-bg">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>🤖 Model AI Lokal (ONNX Runtime)</h3>
+        <button class="sm" onclick="closeModal('modal-models')">✕</button>
+      </div>
+      <p id="ai-status-text" style="font-size:13px;color:var(--muted);margin-top:0"></p>
+      <div id="models-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

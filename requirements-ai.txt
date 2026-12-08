@@ -1,0 +1,6 @@
+# Optional AI features (Background Removal + AI Upscaling via ONNX Runtime)
+# CPU (Linux / macOS / Windows):
+onnxruntime>=1.17.0
+
+# Untuk akselerasi GPU Windows (AMD / Intel / NVIDIA via DirectML), ganti baris di atas dengan:
+# onnxruntime-directml>=1.17.0
